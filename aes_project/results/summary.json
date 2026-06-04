@@ -1,0 +1,54 @@
+{
+  "standard": {
+    "avalanche": 49.993377685546875,
+    "nonlinearity": 112.0,
+    "differential_uniformity": 4,
+    "sac": 0.947265625,
+    "bit_independence": 0.9478467384101957
+  },
+  "dynamic": {
+    "avalanche_mean": 50.009638671875,
+    "avalanche_std": 0.053035054535315,
+    "nonlinearity_mean": 103.335,
+    "nonlinearity_std": 1.063794229757478,
+    "differential_mean": 11.44,
+    "differential_std": 1.2803060858518902,
+    "sac_mean": 0.928349609375,
+    "sac_std": 0.006825829865696834,
+    "bitind_mean": 0.9292213530662979,
+    "bitind_std": 0.0029491795912926443
+  },
+  "benchmark": {
+    "std_enc_us": 445.8134500000597,
+    "std_dec_us": 745.15749999955,
+    "dyn_enc_us": 206.936049999058,
+    "dyn_dec_us": 241.2848000003578,
+    "sbox_us": 83.02534999893396,
+    "std_throughput_MBps": 0.03422684771511034,
+    "dyn_throughput_MBps": 0.07373673684488255,
+    "overhead_pct": -53.58236724373607
+  },
+  "multi_key_benchmark": {
+    "std_enc_us": {
+      "mean": 517.0404699998471,
+      "stdev": 225.9344229897332
+    },
+    "dyn_enc_us": {
+      "mean": 253.39473000058206,
+      "stdev": 95.96493354562239
+    },
+    "sbox_us": {
+      "mean": 104.75165999960154,
+      "stdev": 31.02536276089538
+    }
+  },
+  "plots": [
+    "results/avalanche.png",
+    "results/avalanche_box.png",
+    "results/differential_uniformity.png",
+    "results/nonlinearity.png",
+    "results/sbox_heatmap.png",
+    "results/throughput_line.png",
+    "results/timing_breakdown.png"
+  ]
+}

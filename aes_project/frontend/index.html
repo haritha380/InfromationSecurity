@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AES Security Comparison Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="background-glow background-glow-left"></div>
+    <div class="background-glow background-glow-right"></div>
+
+    <main class="shell">
+      <section class="hero card">
+        <div>
+          <p class="eyebrow">AES research project</p>
+          <h1>Standard AES-128 vs Dynamic AES-128</h1>
+          <p class="lede">
+            A visual dashboard for encryption quality, benchmark timings, and generated plots.
+          </p>
+        </div>
+        <div class="hero-meta">
+          <div class="pill" id="summary-status">Loading summary...</div>
+          <a class="button" href="../results/summary.json" target="_blank" rel="noreferrer">Open JSON</a>
+        </div>
+      </section>
+
+      <section class="grid grid-2" id="metric-grid"></section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark</p>
+            <h2>Timing comparison</h2>
+          </div>
+          <p id="benchmark-note" class="muted">Waiting for data...</p>
+        </div>
+        <div class="benchmark-bars" id="benchmark-bars"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Plots</p>
+            <h2>Generated figures</h2>
+          </div>
+          <p class="muted">Open any chart to inspect the saved output.</p>
+        </div>
+        <div class="plot-grid" id="plot-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Repository</p>
+            <h2>How to connect to GitHub</h2>
+          </div>
+        </div>
+        <div class="repo-help">
+          <p>
+            This project is just local files until you add a Git remote and push the branch.
+            If your GitHub repository already exists, run the commands shown in <code>README.md</code>.
+          </p>
+          <p>
+            If you want, I can also wire in a proper build step for this dashboard with React or Vite,
+            but this version stays simple and runs from the existing Python project.
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
