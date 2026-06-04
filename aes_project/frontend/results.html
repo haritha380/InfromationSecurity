@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AES Results Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="background-glow background-glow-left"></div>
+    <div class="background-glow background-glow-right"></div>
+
+    <main class="shell">
+      <header class="topbar card">
+        <div>
+          <p class="eyebrow">AES research project</p>
+          <h1 class="topbar-title">Results dashboard</h1>
+        </div>
+        <nav class="topbar-nav" aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="../results/summary.json" target="_blank" rel="noreferrer">Summary JSON</a>
+        </nav>
+      </header>
+
+      <section class="hero card hero-results">
+        <div>
+          <p class="eyebrow">Overview</p>
+          <h1>Standard AES-128 vs Dynamic AES-128</h1>
+          <p class="lede">
+            This dashboard loads the latest generated summary and shows the comparison between both
+            implementations.
+          </p>
+        </div>
+        <div class="hero-meta">
+          <div class="pill" id="summary-status">Loading summary...</div>
+          <a class="button button-secondary" href="index.html">Back to home</a>
+        </div>
+      </section>
+
+      <section class="grid grid-2" id="metric-grid"></section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark</p>
+            <h2>Timing comparison</h2>
+          </div>
+          <p id="benchmark-note" class="muted">Waiting for data...</p>
+        </div>
+        <div class="benchmark-bars" id="benchmark-bars"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Plots</p>
+            <h2>Generated figures</h2>
+          </div>
+          <p class="muted">Open any chart to inspect the saved output.</p>
+        </div>
+        <div class="plot-grid" id="plot-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Testing</p>
+            <h2>Real-time test pipeline</h2>
+          </div>
+          <div class="test-actions">
+            <div class="pill test-pill" id="test-status-pill">Idle</div>
+            <button class="button" id="run-tests-btn" type="button">Run tests</button>
+          </div>
+        </div>
+        <p class="muted" id="test-run-meta">Click "Run tests" to stream output live.</p>
+        <pre class="test-log" id="test-log" aria-live="polite"></pre>
+      </section>
+    </main>
+  </body>
+</html>

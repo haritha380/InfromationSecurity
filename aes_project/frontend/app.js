@@ -1,8 +1,13 @@
+const isResultsPage = Boolean(document.getElementById('metric-grid'));
 const metricGrid = document.getElementById('metric-grid');
 const plotGrid = document.getElementById('plot-grid');
 const benchmarkBars = document.getElementById('benchmark-bars');
 const benchmarkNote = document.getElementById('benchmark-note');
 const summaryStatus = document.getElementById('summary-status');
+const runTestsBtn = document.getElementById('run-tests-btn');
+const testStatusPill = document.getElementById('test-status-pill');
+const testRunMeta = document.getElementById('test-run-meta');
+const testLog = document.getElementById('test-log');
 
 const metricCards = [
   {
@@ -45,7 +50,114 @@ const benchmarkRows = [
 
 const formatPlotLabel = (path) => path.split('/').pop().replace(/\.png$/i, '').replace(/_/g, ' ');
 
+function formatRunTime(unixSeconds) {
+  if (!unixSeconds) {
+    return 'n/a';
+  }
+  return new Date(unixSeconds * 1000).toLocaleTimeString();
+}
+
+function renderTestState(state) {
+  if (!testStatusPill || !testRunMeta || !testLog || !runTestsBtn) {
+    return;
+  }
+
+  const hasRun = state.started_at !== null;
+  if (state.running) {
+    testStatusPill.textContent = 'Running';
+    testStatusPill.className = 'pill test-pill running';
+    testRunMeta.textContent = `Started at ${formatRunTime(state.started_at)}. Streaming live output...`;
+    runTestsBtn.disabled = true;
+    runTestsBtn.textContent = 'Running...';
+  } else if (!hasRun) {
+    testStatusPill.textContent = 'Idle';
+    testStatusPill.className = 'pill test-pill';
+    testRunMeta.textContent = 'Click "Run tests" to stream output live.';
+    runTestsBtn.disabled = false;
+    runTestsBtn.textContent = 'Run tests';
+  } else if (state.exit_code === 0) {
+    testStatusPill.textContent = 'Passed';
+    testStatusPill.className = 'pill test-pill pass';
+    testRunMeta.textContent = `Completed at ${formatRunTime(state.finished_at)} with exit code 0.`;
+    runTestsBtn.disabled = false;
+    runTestsBtn.textContent = 'Run tests again';
+  } else {
+    testStatusPill.textContent = 'Failed';
+    testStatusPill.className = 'pill test-pill fail';
+    testRunMeta.textContent = `Completed at ${formatRunTime(state.finished_at)} with exit code ${state.exit_code}.`;
+    runTestsBtn.disabled = false;
+    runTestsBtn.textContent = 'Run tests again';
+  }
+
+  testLog.textContent = (state.logs || []).join('\n');
+  testLog.scrollTop = testLog.scrollHeight;
+}
+
+async function runTestsNow() {
+  if (!runTestsBtn) {
+    return;
+  }
+  runTestsBtn.disabled = true;
+  try {
+    const response = await fetch('/api/tests/run', { method: 'POST' });
+    if (!response.ok && response.status !== 409) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const state = await response.json();
+    renderTestState(state);
+  } catch (error) {
+    runTestsBtn.disabled = false;
+    testRunMeta.textContent = `Could not start tests: ${error.message}`;
+  }
+}
+
+async function loadInitialTestState() {
+  if (!testStatusPill) {
+    return;
+  }
+  try {
+    const response = await fetch('/api/tests/status?tail=300', { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const state = await response.json();
+    renderTestState(state);
+  } catch (error) {
+    testRunMeta.textContent = `Could not load test status: ${error.message}`;
+  }
+}
+
+function attachTestEventStream() {
+  if (!testStatusPill) {
+    return;
+  }
+  const stream = new EventSource('/api/tests/events');
+  stream.onmessage = (event) => {
+    try {
+      const state = JSON.parse(event.data);
+      renderTestState(state);
+    } catch (error) {
+      testRunMeta.textContent = `Invalid live update payload: ${error.message}`;
+    }
+  };
+  stream.onerror = () => {
+    testRunMeta.textContent = 'Live updates disconnected. Trying to reconnect...';
+  };
+}
+
+function initRealtimeTests() {
+  if (!testStatusPill || !runTestsBtn) {
+    return;
+  }
+  runTestsBtn.addEventListener('click', runTestsNow);
+  loadInitialTestState();
+  attachTestEventStream();
+}
+
 function renderMetrics(data) {
+  if (!metricGrid) {
+    return;
+  }
   metricGrid.innerHTML = metricCards
     .map(
       (card) => `
@@ -66,6 +178,9 @@ function renderMetrics(data) {
 }
 
 function renderBenchmark(data) {
+  if (!benchmarkBars || !benchmarkNote) {
+    return;
+  }
   const values = benchmarkRows.map((row) => row.value(data));
   const maxValue = Math.max(...values, 1);
   benchmarkBars.innerHTML = benchmarkRows
@@ -87,6 +202,9 @@ function renderBenchmark(data) {
 }
 
 function renderPlots(data) {
+  if (!plotGrid) {
+    return;
+  }
   plotGrid.innerHTML = data.plots
     .map(
       (plot) => `
@@ -100,6 +218,9 @@ function renderPlots(data) {
 }
 
 async function loadSummary() {
+  if (!isResultsPage) {
+    return;
+  }
   try {
     const response = await fetch('../results/summary.json', { cache: 'no-store' });
     if (!response.ok) {
@@ -109,9 +230,13 @@ async function loadSummary() {
     renderMetrics(data);
     renderBenchmark(data);
     renderPlots(data);
-    summaryStatus.textContent = 'Summary loaded';
+    if (summaryStatus) {
+      summaryStatus.textContent = 'Summary loaded';
+    }
   } catch (error) {
-    summaryStatus.textContent = 'Summary missing';
+    if (summaryStatus) {
+      summaryStatus.textContent = 'Summary missing';
+    }
     metricGrid.innerHTML = `
       <article class="metric">
         <p class="metric-title">No summary found</p>
@@ -127,3 +252,4 @@ async function loadSummary() {
 }
 
 loadSummary();
+initRealtimeTests();
