@@ -7,6 +7,7 @@ import sys
 import os
 import statistics
 import json
+from datetime import datetime, timezone
 from standard_aes import SBOX as STANDARD_SBOX
 from standard_aes import aes_encrypt, aes_decrypt
 from dynamic_aes import dynamic_aes_encrypt, dynamic_aes_decrypt
@@ -86,7 +87,12 @@ def run_all():
     visualize.sbox_heatmap(sbox_example)
     visualize.timing_breakdown(bench['std_enc_us'], bench['dyn_enc_us'], bench['sbox_us'])
 
+    run_id = int(datetime.now(timezone.utc).timestamp() * 1000)
+    generated_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+
     summary = {
+        'run_id': run_id,
+        'generated_at': generated_at,
         'standard': std,
         'dynamic': dyn,
         'benchmark': bench,

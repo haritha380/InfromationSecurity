@@ -53,6 +53,7 @@ def _append_log(line: str):
 
 def _run_tests_worker():
     tests_path = ROOT / 'tests.py'
+    main_path = ROOT / 'main.py'
     try:
         proc = subprocess.Popen(
             [sys.executable, str(tests_path)],
@@ -77,6 +78,30 @@ def _run_tests_worker():
     exit_code = proc.wait()
     if exit_code == 0:
         _append_log('TEST RUN COMPLETED: PASS')
+        _append_log('Regenerating summary and plots...')
+        try:
+            regen_proc = subprocess.Popen(
+                [sys.executable, str(main_path)],
+                cwd=str(ROOT),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+        except Exception as exc:
+            _append_log(f'ERROR: Failed to start summary regeneration: {exc}')
+            exit_code = -2
+        else:
+            with regen_proc.stdout:
+                for line in regen_proc.stdout:
+                    _append_log(f'[main] {line}')
+
+            regen_exit_code = regen_proc.wait()
+            if regen_exit_code == 0:
+                _append_log('SUMMARY REGENERATION COMPLETED: PASS')
+            else:
+                _append_log(f'SUMMARY REGENERATION COMPLETED: FAIL (exit code {regen_exit_code})')
+                exit_code = regen_exit_code
     else:
         _append_log(f'TEST RUN COMPLETED: FAIL (exit code {exit_code})')
 

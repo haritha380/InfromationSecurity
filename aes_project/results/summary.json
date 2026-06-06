@@ -1,45 +1,47 @@
 {
+  "run_id": 1780721256405,
+  "generated_at": "2026-06-06T04:47:36.405996Z",
   "standard": {
-    "avalanche": 50.00073242187501,
+    "avalanche": 50.01086425781251,
     "nonlinearity": 112.0,
     "differential_uniformity": 4,
     "sac": 0.947265625,
     "bit_independence": 0.9478467384101957
   },
   "dynamic": {
-    "avalanche_mean": 50.01078125,
-    "avalanche_std": 0.05369789341658275,
-    "nonlinearity_mean": 103.715,
-    "nonlinearity_std": 1.0126873724332275,
-    "differential_mean": 11.24,
-    "differential_std": 1.1349728037737832,
-    "sac_mean": 0.93041015625,
-    "sac_std": 0.0059869001460503,
-    "bitind_mean": 0.9284726636508519,
-    "bitind_std": 0.0031870717217766104
+    "avalanche_mean": 50.004833984375,
+    "avalanche_std": 0.06202225164268801,
+    "nonlinearity_mean": 103.545,
+    "nonlinearity_std": 1.205525120570505,
+    "differential_mean": 11.36,
+    "differential_std": 1.0253919111386491,
+    "sac_mean": 0.9302734375,
+    "sac_std": 0.007137487300383083,
+    "bitind_mean": 0.9292731578885184,
+    "bitind_std": 0.003777005123081736
   },
   "benchmark": {
-    "std_enc_us": 607.9830000016955,
-    "std_dec_us": 1079.2015500010166,
-    "dyn_enc_us": 294.0025500029151,
-    "dyn_dec_us": 353.85295000014594,
-    "sbox_us": 134.80490000074496,
-    "std_throughput_MBps": 0.02509739427328963,
-    "dyn_throughput_MBps": 0.051900192914478824,
-    "overhead_pct": -51.64296534572591
+    "std_enc_us": 1508.8057999964803,
+    "std_dec_us": 2699.5046499941964,
+    "dyn_enc_us": 673.4813500079326,
+    "dyn_dec_us": 841.5330499992706,
+    "sbox_us": 324.9556000082521,
+    "std_throughput_MBps": 0.010113156419822614,
+    "dyn_throughput_MBps": 0.022656587390757404,
+    "overhead_pct": -55.36328465800544
   },
   "multi_key_benchmark": {
     "std_enc_us": {
-      "mean": 608.5465699994529,
-      "stdev": 55.124088541647666
+      "mean": 1534.5260599948233,
+      "stdev": 246.95696955585913
     },
     "dyn_enc_us": {
-      "mean": 304.81154000081006,
-      "stdev": 32.70924641619489
+      "mean": 753.8184500095667,
+      "stdev": 140.09957510387304
     },
     "sbox_us": {
-      "mean": 143.37018999940483,
-      "stdev": 17.02011592846668
+      "mean": 350.2980200020829,
+      "stdev": 72.71492087619036
     }
   },
   "plots": [

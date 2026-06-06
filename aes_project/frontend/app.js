@@ -4,10 +4,15 @@ const plotGrid = document.getElementById('plot-grid');
 const benchmarkBars = document.getElementById('benchmark-bars');
 const benchmarkNote = document.getElementById('benchmark-note');
 const summaryStatus = document.getElementById('summary-status');
+const summaryMeta = document.getElementById('summary-meta');
 const runTestsBtn = document.getElementById('run-tests-btn');
 const testStatusPill = document.getElementById('test-status-pill');
 const testRunMeta = document.getElementById('test-run-meta');
 const testLog = document.getElementById('test-log');
+
+let lastTestRunId = null;
+let lastSummaryRefreshRunId = null;
+let summaryRefreshToken = 0;
 
 const metricCards = [
   {
@@ -57,6 +62,17 @@ function formatRunTime(unixSeconds) {
   return new Date(unixSeconds * 1000).toLocaleTimeString();
 }
 
+function formatGeneratedAt(isoTimestamp) {
+  if (!isoTimestamp) {
+    return 'n/a';
+  }
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) {
+    return isoTimestamp;
+  }
+  return date.toLocaleString();
+}
+
 function renderTestState(state) {
   if (!testStatusPill || !testRunMeta || !testLog || !runTestsBtn) {
     return;
@@ -93,6 +109,56 @@ function renderTestState(state) {
   testLog.scrollTop = testLog.scrollHeight;
 }
 
+async function refreshSummary() {
+  if (!isResultsPage) {
+    return;
+  }
+  await loadSummary();
+}
+
+function reloadDashboard() {
+  if (!isResultsPage) {
+    return;
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', String(Date.now()));
+  window.location.replace(url.toString());
+}
+
+async function waitForTestCompletionAndRefresh(runId) {
+  if (!runId) {
+    return;
+  }
+
+  const pollDelayMs = 1000;
+  const timeoutMs = 20 * 60 * 1000;
+  const startedAt = Date.now();
+
+  while (Date.now() - startedAt < timeoutMs) {
+    try {
+      const response = await fetch('/api/tests/status?tail=300', { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const state = await response.json();
+      if (state.run_id === runId && !state.running) {
+        renderTestState(state);
+        if (state.exit_code === 0 && lastSummaryRefreshRunId !== runId) {
+          lastSummaryRefreshRunId = runId;
+          reloadDashboard();
+        }
+        return;
+      }
+    } catch (error) {
+      testRunMeta.textContent = `Waiting for completion failed: ${error.message}`;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, pollDelayMs));
+  }
+
+  testRunMeta.textContent = 'Timed out while waiting for the test run to finish.';
+}
+
 async function runTestsNow() {
   if (!runTestsBtn) {
     return;
@@ -104,6 +170,11 @@ async function runTestsNow() {
       throw new Error(`HTTP ${response.status}`);
     }
     const state = await response.json();
+    if (response.status === 202) {
+      lastTestRunId = state.run_id;
+      lastSummaryRefreshRunId = null;
+      waitForTestCompletionAndRefresh(state.run_id);
+    }
     renderTestState(state);
   } catch (error) {
     runTestsBtn.disabled = false;
@@ -135,7 +206,12 @@ function attachTestEventStream() {
   stream.onmessage = (event) => {
     try {
       const state = JSON.parse(event.data);
+      const shouldRefreshSummary = lastTestRunId !== null && state.run_id === lastTestRunId && !state.running && state.exit_code === 0 && lastSummaryRefreshRunId !== state.run_id;
       renderTestState(state);
+      if (shouldRefreshSummary) {
+        lastSummaryRefreshRunId = state.run_id;
+        reloadDashboard();
+      }
     } catch (error) {
       testRunMeta.textContent = `Invalid live update payload: ${error.message}`;
     }
@@ -201,15 +277,15 @@ function renderBenchmark(data) {
   benchmarkNote.textContent = `Overhead: ${Number(data.benchmark.overhead_pct).toFixed(2)}%`;
 }
 
-function renderPlots(data) {
+function renderPlots(data, cacheToken = '') {
   if (!plotGrid) {
     return;
   }
   plotGrid.innerHTML = data.plots
     .map(
       (plot) => `
-        <a class="plot-card" href="../${plot}" target="_blank" rel="noreferrer">
-          <img src="../${plot}" alt="${formatPlotLabel(plot)}" />
+        <a class="plot-card" href="../${plot}${cacheToken}" target="_blank" rel="noreferrer">
+          <img src="../${plot}${cacheToken}" alt="${formatPlotLabel(plot)}" />
           <div class="plot-caption">${formatPlotLabel(plot)}</div>
         </a>
       `,
@@ -217,25 +293,41 @@ function renderPlots(data) {
     .join('');
 }
 
+function renderSummaryMeta(data) {
+  if (!summaryMeta) {
+    return;
+  }
+
+  const runId = data.run_id ?? 'n/a';
+  const generatedAt = formatGeneratedAt(data.generated_at);
+  summaryMeta.textContent = `Run ID: ${runId} • Generated: ${generatedAt}`;
+}
+
 async function loadSummary() {
   if (!isResultsPage) {
     return;
   }
   try {
-    const response = await fetch('../results/summary.json', { cache: 'no-store' });
+    const cacheToken = `?v=${Date.now()}`;
+    const response = await fetch(`../results/summary.json${cacheToken}`, { cache: 'no-store' });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
     const data = await response.json();
     renderMetrics(data);
     renderBenchmark(data);
-    renderPlots(data);
+    renderSummaryMeta(data);
+    summaryRefreshToken += 1;
+    renderPlots(data, `?v=${summaryRefreshToken}`);
     if (summaryStatus) {
       summaryStatus.textContent = 'Summary loaded';
     }
   } catch (error) {
     if (summaryStatus) {
       summaryStatus.textContent = 'Summary missing';
+    }
+    if (summaryMeta) {
+      summaryMeta.textContent = 'Run metadata unavailable.';
     }
     metricGrid.innerHTML = `
       <article class="metric">
